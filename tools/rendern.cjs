@@ -1,4 +1,4 @@
-// Rendert die SVGs aus papier.py mit Chromium zu PNG, vier gleichzeitig.
+// Rendert die SVGs aus origami.py mit Chromium zu PNG, vier gleichzeitig.
 const { chromium } = require('playwright'), fs = require('fs');
 const [dir, ...jobs] = process.argv.slice(2);
 (async () => {

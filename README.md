@@ -29,7 +29,8 @@ Repositories braucht Pages einen bezahlten GitHub-Tarif.
 - `src/game.js`: Regeln ohne Oberfläche.
 - `src/turm.js`: Minispiel „Zahlenturm“, die Parodie auf Fake-Werbung.
 - `src/art.js`: bindet die Bilder aus `bilder/` ein.
-- `tools/papier.py`: zeichnet diese Bilder. Nur nötig, wenn du sie ändern willst.
-  Mit Namen aufrufen, um einzelne neu zu zeichnen, z. B. `python3 tools/papier.py mine-3`.
+- `tools/origami.py`: zeichnet diese Bilder. Nur nötig, wenn du sie ändern willst.
+  Mit Namen aufrufen, um einzelne neu zu zeichnen, z. B. `python3 tools/origami.py mine-3`.
+- `src/tiefe.js`: 3D-Effekt des Dioramas (Neigen, Finger, Maus).
 - `src/ui.js`: Anzeige und Speichern (`localStorage`, nur auf dem Gerät).
 - `sw.js`: Offline-Betrieb.

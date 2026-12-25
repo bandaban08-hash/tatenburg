@@ -1,4 +1,4 @@
-// Bilder im Papiertheater-Stil. Gezeichnet werden sie von tools/papier.py.
+// Bilder im Origami-Stil. Gezeichnet werden sie von tools/origami.py.
 import { lookOf } from './game.js';
 import { BUILDINGS } from './data.js';
 const img = (n, cls) => `<img src="bilder/${n}.webp" class="${cls}" alt="" decoding="sync" draggable="false">`;
@@ -16,7 +16,10 @@ const NAV = {
 };
 export const navIcon = n => `<svg viewBox="0 0 24 24" class="i" aria-hidden="true">${NAV[n]}</svg>`;
 
-// Fußpunkt jedes Gebäudes auf dem 390 x 560 großen Szenenbild
-const SPOTS = { burg: [198, 284], mine: [72, 330], halle: [318, 326], wald: [72, 432], kaserne: [318, 432], hof: [112, 526] };
-export const scene = (lv, building) => `<div class="scene">${Object.entries(SPOTS).map(([id, [x, y]]) =>
-  `<button class="b b-${id}" data-a="bau" data-v="${id}" style="--x:${x};--y:${y}" aria-label="${BUILDINGS[id].name}, Stufe ${lv[id]}${building === id ? ', im Bau' : ''}">${buildingArt(id, lv[id])}${building === id ? img('geruest', 'pic') : ''}<span>${BUILDINGS[id].name} ${lv[id]}</span></button>`).join('')}</div>`;
+// Fußpunkt jedes Gebäudes auf der 390 x 560 großen Szene und seine Tiefe: So viele Punkte wandert es beim Neigen
+const SPOTS = { burg: [198, 284, 0], mine: [72, 330, 4], halle: [318, 326, 4], wald: [72, 432, 8.5], kaserne: [318, 432, 8.5], hof: [112, 526, 13] };
+const EBENEN = [-11, -8, -4, 0, 4, 8.5, 13, 20]; // Himmel, Berge, Berge, vier Stufen, Rahmen
+// Reihenfolge = von hinten nach vorn: Gebäude stehen auf ihrer Stufe und vor der Stufe dahinter
+const AUF = { 3: ['burg'], 4: ['mine', 'halle'], 5: ['wald', 'kaserne'], 6: ['hof'] };
+const haus = (id, lv, building) => { const [x, y, d] = SPOTS[id]; return `<button class="b b-${id}" data-a="bau" data-v="${id}" style="--x:${x};--y:${y};--d:${d}" aria-label="${BUILDINGS[id].name}, Stufe ${lv[id]}${building === id ? ', im Bau' : ''}">${buildingArt(id, lv[id])}${building === id ? img('geruest', 'pic') : ''}<span>${BUILDINGS[id].name} ${lv[id]}</span></button>`; };
+export const scene = (lv, building, knopf = '') => `<div class="scene">${EBENEN.map((d, i) => `<img src="bilder/ebene-${i + 1}.webp" class="ebene" style="--d:${d};--i:${i}" alt="" draggable="false">` + (AUF[i] ?? []).map(id => haus(id, lv, building)).join('')).join('')}${knopf}</div>`;

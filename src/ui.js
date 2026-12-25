@@ -1,6 +1,7 @@
 import * as G from './game.js';
 import { RES, BUILDINGS, TROOPS, STAGES, HEROES, KINDS, SIZES, DEEDS, BODY_LIMIT, OFFERS } from './data.js';
 import { makeTower, enter, preview } from './turm.js';
+import * as Tiefe from './tiefe.js';
 import { icon, navIcon, scene, buildingArt, monster, hero, big } from './art.js';
 
 const KEY = 'tatenburg', $ = id => document.getElementById(id), dlg = $('dlg');
@@ -11,7 +12,9 @@ const clock = ms => { const s = Math.ceil(ms / 1e3); return `${Math.floor(s / 60
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
 const label = Object.fromEntries(Object.entries(BUILDINGS).map(([k, b]) => [k, b.name]));
 
-let s, view = 'burg', modal = null, stored = true, toastT, last = 0, topHtml = '';
+let s, view = 'burg', modal = null, stored = true, toastT, last = 0, topHtml = '', aufgeklappt = false, geneigt = false;
+const merke = () => { try { localStorage.setItem(KEY + '-neigen', '1'); } catch { /* dann eben jedes Mal */ } };
+try { geneigt = localStorage.getItem(KEY + '-neigen') === '1'; } catch { /* kein Speicher */ }
 
 /* Speichern: nur in diesem Browser */
 function save() { s.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); stored = true; } catch { stored = false; } }
@@ -32,7 +35,7 @@ function buildBar() {
 const views = {
   burg() {
     const st = STAGES[s.stage];
-    return `<div>${scene(s.lv, s.build?.id)}<section class="panel now">
+    return `<div>${scene(s.lv, s.build?.id, Tiefe.fragt() && !geneigt ? '<button class="neig" data-a="neigen">3D durch Neigen</button>' : '')}<section class="panel now">
       ${s.pending ? `<div class="row"><b>Deine Tat läuft: ${esc(G.findDeed(s, s.pending.deed).name)}</b><button class="go" data-a="pending">Weiter</button></div>` : ''}
       ${buildBar() || '<p><b>Dein Baumeister hat frei.</b> Tippe auf ein Gebäude, um es auszubauen.</p>'}
       <div class="row"><span>${st ? `Nächster Gegner: <b>${st.name}</b>` : '<b>Alle Gegner sind besiegt.</b>'}</span><button data-a="go" data-v="karte">Zur Karte</button></div>
@@ -155,6 +158,7 @@ function draw(top) {
   $('nav').innerHTML = Object.entries({ burg: 'Burg', karte: 'Karte', shop: 'Shop', taten: 'Taten' }).map(([k, n]) => `<button data-a="go" data-v="${k}" ${k === view ? 'aria-current="page"' : ''}>${navIcon(k)}${n}</button>`).join('');
   const keep = top ? 0 : $('view').scrollTop, typed = [...$('view').querySelectorAll('input[type=text],textarea,select')].map(e => [e.id, e.value]);
   $('view').className = view; $('view').innerHTML = views[view]();
+  if (view === 'burg' && (top || !aufgeklappt)) { if (!aufgeklappt) $('view').querySelector('.scene').classList.add('auf'); aufgeklappt = true; Tiefe.schwingen(); }
   for (const [id, v] of typed) if ($(id) && v) $(id).value = v;
   $('view').scrollTop = keep;
   if (modal) drawModal();
@@ -204,6 +208,7 @@ const acts = {
     const c = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s))).toString());
     try { await navigator.clipboard.writeText(c); toast('Code kopiert.'); } catch { $('code').value = c; $('code').select(); toast('Code steht im Feld. Bitte von Hand kopieren.'); }
   },
+  neigen: async () => { geneigt = await Tiefe.neigen(); if (geneigt) { document.querySelector('.neig')?.remove(); merke(); } else toast('Ohne Erlaubnis geht es auch: Zieh mit dem Finger über die Burg.'); },
   loadYes: () => { s = modal.save; close(); go('burg'); toast('Spielstand geladen.'); },
 };
 function run(el) { G.tick(s, Date.now()); const f = acts[el.dataset.a]; if (f) { f(el.dataset); save(); } }
@@ -239,6 +244,9 @@ function start(hot) {
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => document.hidden ? save() : beat());
   if (s.pending) open('pending'); else draw(true);
+  Tiefe.start($('view'));
+  // Einmal erlaubt: Das iPhone will trotzdem bei jedem Start ein Tippen, also nehmen wir das erste, egal wohin.
+  if (geneigt) document.addEventListener('click', () => Tiefe.neigen(), { once: true });
   setInterval(beat, 500);
   self.claude?.hot?.snapshot?.(() => ({ s: JSON.stringify(s), view }));
 }
@@ -247,7 +255,7 @@ function beat() {
   if (document.hidden) return;
   const now = Date.now(), was = s.build;
   G.tick(s, now); G.playTick(s, now); drawTop();
-  if (was && !s.build) { toast(newLook(was.id) ? `${label[was.id]} erstrahlt in neuem Glanz!` : `${label[was.id]} ist fertig.`); if (!['army', 'pending', 'turm'].includes(modal?.k)) draw(); else { const m = modal; modal = null; draw(); modal = m; } }
+  if (was && !s.build) { toast(newLook(was.id) ? `${label[was.id]} erstrahlt in neuem Glanz!` : `${label[was.id]} ist fertig.`); if (!['army', 'pending', 'turm'].includes(modal?.k)) draw(); else { const m = modal; modal = null; draw(); modal = m; } if (newLook(was.id)) $('view').querySelector(`.b-${was.id}`)?.classList.add('auf'); }
   if (s.build) {
     const { start, end } = s.build;
     for (const e of document.querySelectorAll('#left')) e.textContent = dur(Math.max(0, end - now));
